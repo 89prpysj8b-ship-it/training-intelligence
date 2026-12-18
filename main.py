@@ -65,8 +65,24 @@ def whoop_login():
 @app.get("/auth/whoop/callback")
 def whoop_callback(request: Request):
     error = request.query_params.get("error")
+
     if error:
-        raise HTTPException(400, "WHOOP authorization denied")
+        allowed_errors = {
+            "access_denied",
+            "invalid_request",
+            "invalid_scope",
+            "unauthorized_client",
+            "server_error",
+            "temporarily_unavailable",
+        }
+
+        safe_error = (
+            error if error in allowed_errors
+            else "unknown_oauth_error"
+        )
+
+        return {"whoop_error": safe_error}
+
 
     received = request.query_params.get("state")
     expected = request.cookies.get("whoop_oauth_state")
